@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cybercentry — Intelligence Beyond the Firewall</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #000508;
+    --navy: #030d1a;
+    --blue: #0a4a8f;
+    --cyan: #00c8ff;
+    --cyan-dim: rgba(0,200,255,0.15);
+    --cyan-glow: rgba(0,200,255,0.4);
+    --steel: #4a6b8a;
+    --steel-light: #7a9ab5;
+    --red: #ff2c2c;
+    --red-dim: rgba(255,44,44,0.6);
+    --white: #e8f4ff;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--black);
+    overflow: hidden;
+    font-family: 'Rajdhani', sans-serif;
+  }
+
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: var(--black);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  /* ─── CANVAS LAYERS ─── */
+  canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+
+  /* ─── SCENE SYSTEM ─── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.05s;
+  }
+  .scene.active { opacity: 1; pointer-events: auto; }
+
+  /* ─── TYPOGRAPHY ─── */
+  .mono { font-family: 'Share Tech Mono', monospace; }
+  .display { font-family: 'Bebas Neue', sans-serif; }
+
+  .tag-line {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(10px, 1.1vw, 14px);
+    letter-spacing: 0.4em;
+    color: var(--cyan);
+    opacity: 0;
+    text-transform: uppercase;
+    margin-bottom: 2vh;
+  }
+
+  .headline {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: clamp(24px, 4.5vw, 72px);
+    letter-spacing: 0.05em;
+    color: var(--white);
+    text-align: center;
+    line-height: 1.1;
+    opacity: 0;
+    text-transform: uppercase;
+  }
+
+  .headline-xl {
+    font-size: clamp(36px, 7vw, 110px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .subline {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 300;
+    font-size: clamp(14px, 2vw, 28px);
+    letter-spacing: 0.25em;
+    color: var(--steel-light);
+    text-align: center;
+    opacity: 0;
+    text-transform: uppercase;
+    margin-top: 1.5vh;
+  }
+
+  .kinetic-line {
+    display: block;
+    overflow: hidden;
+    opacity: 1;
+  }
+
+  .kinetic-word {
+    display: inline-block;
+    transform: translateY(110%);
+    opacity: 0;
+  }
+
+  /* ─── SCENE 1: INTRO ─── */
+  #s1 { justify-content: center; }
+  #s1 .headline { font-size: clamp(22px, 3.8vw, 60px); max-width: 70vw; font-weight: 300; }
+  #s1 .accent { color: var(--cyan); font-weight: 700; }
+
+  /* ─── SCENE 2: PROBLEM ─── */
+  #s2 .block { text-align: center; }
+  #s2 .headline { font-size: clamp(28px, 5vw, 78px); }
+  #s2 .red-text { color: #ff4444; }
+  .threat-bar {
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    margin: 3vh auto;
+    box-shadow: 0 0 20px var(--red);
+    transition: width 1.5s ease;
+  }
+
+  /* ─── SCENE 3: SOLUTION ─── */
+  #s3 .solution-lines { text-align: center; }
+  #s3 .headline { font-size: clamp(32px, 5.5vw, 86px); margin-bottom: 1.2vh; }
+  #s3 .headline.cyan-accent { color: var(--cyan); }
+
+  /* ─── SCENE 4: INTELLIGENCE ─── */
+  #s4 { flex-direction: column; gap: 3vh; }
+  #s4 .intel-line { text-align: center; }
+  #s4 .headline { font-size: clamp(20px, 3.5vw, 54px); font-weight: 300; }
+  #s4 .headline strong { font-weight: 700; color: var(--cyan); }
+  .data-bar-container {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 2vh;
+    opacity: 0;
+  }
+  .data-bar {
+    width: 3px;
+    background: var(--cyan);
+    border-radius: 2px;
+    transform-origin: bottom;
+    box-shadow: 0 0 6px var(--cyan-glow);
+  }
+
+  /* ─── SCENE 5: LOGO ─── */
+  #s5 { background: transparent; }
+  #logo-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4vh;
+    opacity: 0;
+  }
+  #logo-svg { width: clamp(200px, 30vw, 500px); }
+  .logo-tagline {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 300;
+    font-size: clamp(12px, 1.8vw, 24px);
+    letter-spacing: 0.5em;
+    color: var(--steel-light);
+    text-transform: uppercase;
+    opacity: 0;
+  }
+  .logo-tagline strong { color: var(--cyan); font-weight: 600; }
+
+  /* ─── SCAN LINE OVERLAY ─── */
+  #scanline {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,200,255,0.015) 2px,
+      rgba(0,200,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* ─── VIGNETTE ─── */
+  #vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(0,5,8,0.7) 100%);
+    pointer-events: none;
+    z-index: 9;
+  }
+
+  /* ─── PROGRESS ─── */
+  #progress {
+    position: absolute;
+    bottom: 4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 20;
+  }
+  .pip {
+    width: 32px; height: 2px;
+    background: rgba(0,200,255,0.2);
+    border-radius: 2px;
+    transition: background 0.4s;
+  }
+  .pip.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan-glow); }
+
+  /* ─── PULSE RING ─── */
+  .pulse-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0,200,255,0.4);
+    transform: translate(-50%, -50%) scale(0);
+    animation: expandRing 3s ease-out infinite;
+  }
+  @keyframes expandRing {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+    100% { transform: translate(-50%, -50%) scale(4); opacity: 0; }
+  }
+
+  /* ─── CORNER ACCENTS ─── */
+  .corner {
+    position: absolute;
+    width: 40px; height: 40px;
+    opacity: 0;
+    transition: opacity 1s;
+  }
+  .corner svg { width: 100%; height: 100%; }
+  .corner.tl { top: 3vh; left: 3vw; }
+  .corner.tr { top: 3vh; right: 3vw; transform: scaleX(-1); }
+  .corner.bl { bottom: 8vh; left: 3vw; transform: scaleY(-1); }
+  .corner.br { bottom: 8vh; right: 3vw; transform: scale(-1); }
+
+  /* ─── DATA TICKER ─── */
+  #ticker {
+    position: absolute;
+    bottom: 8vh;
+    left: 0; right: 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(9px, 0.9vw, 12px);
+    color: rgba(0,200,255,0.35);
+    letter-spacing: 0.15em;
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 0;
+    z-index: 5;
+  }
+  #ticker-inner {
+    display: inline-block;
+    animation: tickerMove 20s linear infinite;
+  }
+  @keyframes tickerMove {
+    0% { transform: translateX(100vw); }
+    100% { transform: translateX(-100%); }
+  }
+
+  /* play button for first load */
+  #playBtn {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    cursor: pointer;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(0,200,255,0.05) 0%, transparent 70%);
+  }
+  #playBtn svg { width: 80px; height: 80px; }
+  #playBtn p {
+    margin-top: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.4em;
+    color: rgba(0,200,255,0.6);
+    text-transform: uppercase;
+  }
+  #playBtn.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <!-- Canvas: global network & particles -->
+  <canvas id="bgCanvas"></canvas>
+  <!-- Canvas: threat indicators / overlays -->
+  <canvas id="fxCanvas"></canvas>
+
+  <div id="scanline"></div>
+  <div id="vignette"></div>
+
+  <!-- Corner UI chrome -->
+  <div class="corner tl" id="cornerTL">
+    <svg viewBox="0 0 40 40" fill="none"><path d="M0 40 L0 0 L40 0" stroke="#00c8ff" stroke-width="1.5" opacity="0.6"/></svg>
+  </div>
+  <div class="corner tr" id="cornerTR">
+    <svg viewBox="0 0 40 40" fill="none"><path d="M0 40 L0 0 L40 0" stroke="#00c8ff" stroke-width="1.5" opacity="0.6"/></svg>
+  </div>
+  <div class="corner bl" id="cornerBL">
+    <svg viewBox="0 0 40 40" fill="none"><path d="M0 40 L0 0 L40 0" stroke="#00c8ff" stroke-width="1.5" opacity="0.6"/></svg>
+  </div>
+  <div class="corner br" id="cornerBR">
+    <svg viewBox="0 0 40 40" fill="none"><path d="M0 40 L0 0 L40 0" stroke="#00c8ff" stroke-width="1.5" opacity="0.6"/></svg>
+  </div>
+
+  <!-- Data Ticker -->
+  <div id="ticker">
+    <span id="ticker-inner">
+      SYS://THREAT_ANALYSIS_ACTIVE ··· NODE_SCAN: 14,892 ··· ANOMALY_DETECTED: CVE-2025-8812 ··· RISK_SCORE: 97.4 ··· INFRASTRUCTURE_NODES: 2.4M ··· GLOBAL_COVERAGE: 196 REGIONS ··· AI_INFERENCE: 0.003ms ··· FIREWALL_EVENTS: 4.7B/DAY ··· ZERO_DAY_TRACKED: 312 ··· THREAT_INTEL_FEEDS: 847 ··· ENCRYPTED_STREAMS: ACTIVE ···
+    </span>
+  </div>
+
+  <!-- ─── SCENE 1: INTRO ─── -->
+  <section class="scene" id="s1">
+    <span class="tag-line" id="s1-tag">// CYBERCENTRY INTELLIGENCE PLATFORM</span>
+    <h1 class="headline" id="s1-head">
+      The future of cyber intelligence<br>
+      is <span class="accent">autonomous.</span>
+    </h1>
+  </section>
+
+  <!-- ─── SCENE 2: PROBLEM ─── -->
+  <section class="scene" id="s2">
+    <div class="block">
+      <div class="threat-bar" id="threatBar"></div>
+      <h2 class="headline red-text" id="s2-h1">Modern infrastructure<br>faces invisible threats.</h2>
+      <div class="threat-bar" id="threatBar2"></div>
+      <h2 class="headline" id="s2-h2" style="margin-top:3vh;">Data moves fast.<br>Risk moves <span class="red-text">faster.</span></h2>
+    </div>
+  </section>
+
+  <!-- ─── SCENE 3: SOLUTION ─── -->
+  <section class="scene" id="s3">
+    <div class="solution-lines">
+      <h2 class="headline" id="s3-h1">Cybercentry <span class="cyan-accent">analyses.</span></h2>
+      <h2 class="headline" id="s3-h2">Cybercentry <span class="cyan-accent">detects.</span></h2>
+      <h2 class="headline" id="s3-h3">Cybercentry <span class="cyan-accent">protects.</span></h2>
+    </div>
+  </section>
+
+  <!-- ─── SCENE 4: INTELLIGENCE ─── -->
+  <section class="scene" id="s4">
+    <div class="intel-line">
+      <h2 class="headline" id="s4-h1"><strong>AI-powered</strong> infrastructure risk analysis.</h2>
+    </div>
+    <div class="intel-line">
+      <h2 class="headline" id="s4-h2">Real-time <strong>cyber intelligence.</strong></h2>
+    </div>
+    <div class="intel-line">
+      <h2 class="headline" id="s4-h3">Global visibility. <strong>Predictive insight.</strong></h2>
+    </div>
+    <div class="data-bar-container" id="dataBars"></div>
+  </section>
+
+  <!-- ─── SCENE 5: LOGO REVEAL ─── -->
+  <section class="scene" id="s5">
+    <div id="logo-container">
+      <svg id="logo-svg" viewBox="0 0 500 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0090cc"/>
+            <stop offset="100%" stop-color="#00c8ff"/>
+          </linearGradient>
+        </defs>
+        <!-- Shield icon -->
+        <g id="shield" filter="url(#glow)">
+          <path d="M50 15 L80 28 L80 60 Q80 90 50 105 Q20 90 20 60 L20 28 Z"
+            stroke="url(#cyanGrad)" stroke-width="2" fill="none" class="logo-path" stroke-dasharray="200" stroke-dashoffset="200"/>
+          <path d="M38 55 L46 65 L63 46" stroke="#00c8ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+            class="logo-path" stroke-dasharray="50" stroke-dashoffset="50"/>
+          <!-- inner accent lines -->
+          <line x1="50" y1="25" x2="50" y2="95" stroke="#00c8ff" stroke-width="0.5" opacity="0.3"/>
+          <line x1="24" y1="50" x2="76" y2="50" stroke="#00c8ff" stroke-width="0.5" opacity="0.3"/>
+        </g>
+        <!-- Wordmark -->
+        <text id="logoText" x="100" y="78"
+          font-family="'Rajdhani', sans-serif"
+          font-weight="700"
+          font-size="54"
+          letter-spacing="2"
+          fill="url(#cyanGrad)"
+          opacity="0"
+          filter="url(#glow)">CYBERCENTRY</text>
+        <!-- Divider line -->
+        <line id="logoDivider" x1="100" y1="90" x2="100" y2="90" stroke="#00c8ff" stroke-width="0.8" opacity="0.4"/>
+        <!-- Subtext -->
+        <text id="logoSub" x="100" y="112"
+          font-family="'Share Tech Mono', monospace"
+          font-size="11"
+          letter-spacing="5"
+          fill="#4a6b8a"
+          opacity="0">CYBER INTELLIGENCE PLATFORM</text>
+      </svg>
+      <p class="logo-tagline" id="logoTagline">Intelligence Beyond the <strong>Firewall.</strong></p>
+    </div>
+  </section>
+
+  <!-- Progress Pips -->
+  <div id="progress">
+    <div class="pip active" data-i="0"></div>
+    <div class="pip" data-i="1"></div>
+    <div class="pip" data-i="2"></div>
+    <div class="pip" data-i="3"></div>
+    <div class="pip" data-i="4"></div>
+  </div>
+
+  <!-- Play Button -->
+  <div id="playBtn">
+    <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="40" cy="40" r="38" stroke="#00c8ff" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="40" cy="40" r="30" stroke="#00c8ff" stroke-width="0.5" opacity="0.3"/>
+      <polygon points="32,24 60,40 32,56" fill="#00c8ff" opacity="0.9"/>
+    </svg>
+    <p>Click to Play</p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CYBERCENTRY — CINEMATIC MOTION SYSTEM
+// ═══════════════════════════════════════════════════════
+
+const bgCanvas = document.getElementById('bgCanvas');
+const fxCanvas = document.getElementById('fxCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+const fxCtx = fxCanvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = bgCanvas.width = fxCanvas.width = window.innerWidth;
+  H = bgCanvas.height = fxCanvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── EASING ──
+const ease = {
+  out: t => 1 - Math.pow(1 - t, 3),
+  inOut: t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2,
+  outQuart: t => 1 - Math.pow(1-t, 4),
+  spring: t => {
+    const c4 = (2*Math.PI)/3;
+    return t===0 ? 0 : t===1 ? 1 : Math.pow(2,-10*t)*Math.sin((t*10-0.75)*c4)+1;
+  }
+};
+
+// ── ANIMATION UTILITY ──
+function animate(duration, onUpdate, onComplete) {
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    onUpdate(t);
+    if (t < 1) requestAnimationFrame(frame);
+    else if (onComplete) onComplete();
+  }
+  requestAnimationFrame(frame);
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function tween(el, prop, from, to, dur, easeFn = ease.out) {
+  return new Promise(resolve => {
+    animate(dur, t => {
+      el.style[prop] = from + (to - from) * easeFn(t);
+    }, resolve);
+  });
+}
+
+function fadeIn(el, dur = 600, easeFn = ease.out) {
+  return new Promise(resolve => {
+    el.style.opacity = 0;
+    animate(dur, t => el.style.opacity = easeFn(t), resolve);
+  });
+}
+function fadeOut(el, dur = 500) {
+  return new Promise(resolve => {
+    const start = parseFloat(el.style.opacity) || 1;
+    animate(dur, t => el.style.opacity = start * (1 - ease.out(t)), resolve);
+  });
+}
+
+// ── SCENE MANAGER ──
+let currentScene = -1;
+const scenes = ['s1','s2','s3','s4','s5'].map(id => document.getElementById(id));
+
+function activateScene(i) {
+  scenes.forEach((s, idx) => {
+    s.classList.toggle('active', idx === i);
+  });
+  document.querySelectorAll('.pip').forEach((p, idx) => {
+    p.classList.toggle('active', idx === i);
+  });
+  currentScene = i;
+}
+
+// ── NETWORK NODE PARTICLES ──
+class Node {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.3;
+    this.vy = (Math.random() - 0.5) * 0.3;
+    this.radius = Math.random() * 2 + 0.5;
+    this.alpha = Math.random() * 0.6 + 0.1;
+    this.pulse = Math.random() * Math.PI * 2;
+    this.pulseSpeed = (Math.random() * 0.02 + 0.005);
+    this.color = Math.random() > 0.15 ? [0, 180, 255] : [74, 107, 138];
+    this.lit = false;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.pulse += this.pulseSpeed;
+    if (this.x < -10 || this.x > W+10 || this.y < -10 || this.y > H+10) this.reset();
+  }
+  draw(ctx, globalAlpha) {
+    const a = this.alpha * (0.7 + 0.3 * Math.sin(this.pulse)) * globalAlpha;
+    const r = this.lit ? this.radius * 2.5 : this.radius;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${this.color[0]},${this.color[1]},${this.color[2]},${a})`;
+    if (this.lit) {
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = `rgba(0,200,255,0.8)`;
+    }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+const nodes = Array.from({length: 120}, () => new Node());
+
+function drawConnections(ctx, alpha, threatMode = false) {
+  const maxDist = W * 0.15;
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < maxDist) {
+        const a = (1 - dist/maxDist) * 0.18 * alpha;
+        const color = threatMode && Math.random() > 0.92
+          ? `rgba(255,60,60,${a * 1.5})`
+          : `rgba(0,150,220,${a})`;
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 0.5;
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+// ── GLOBE LINES ──
+let globeAlpha = 0;
+let globeRotation = 0;
+function drawGlobe(ctx) {
+  if (globeAlpha <= 0) return;
+  const cx = W/2, cy = H/2;
+  const r = Math.min(W, H) * 0.32;
+  ctx.save();
+  ctx.globalAlpha = globeAlpha * 0.6;
+
+  // Latitude lines
+  for (let lat = -75; lat <= 75; lat += 25) {
+    const latRad = (lat * Math.PI) / 180;
+    const cosLat = Math.cos(latRad);
+    const y = cy - r * Math.sin(latRad);
+    const rx = r * cosLat;
+    ctx.beginPath();
+    ctx.ellipse(cx, y, rx, rx * 0.25, 0, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(0,150,220,0.2)`;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  // Longitude lines
+  for (let lon = 0; lon < 360; lon += 30) {
+    const angle = (lon + globeRotation) * Math.PI / 180;
+    ctx.beginPath();
+    for (let lat = -90; lat <= 90; lat += 2) {
+      const latRad = lat * Math.PI / 180;
+      const x = cx + r * Math.cos(latRad) * Math.cos(angle);
+      const y = cy - r * Math.sin(latRad);
+      if (lat === -90) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(0,130,200,0.15)`;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  // Globe glow
+  const grad = ctx.createRadialGradient(cx, cy, r*0.6, cx, cy, r);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(1, `rgba(0,80,150,0.08)`);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ── GRID OVERLAY ──
+let gridAlpha = 0;
+function drawGrid(ctx) {
+  if (gridAlpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = gridAlpha * 0.08;
+  const spacing = 60;
+  ctx.strokeStyle = '#00c8ff';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += spacing) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += spacing) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── THREAT DOTS ──
+let threatDots = [];
+let threatAlpha = 0;
+function spawnThreatDots() {
+  threatDots = Array.from({length: 20}, () => ({
+    x: W*0.15 + Math.random() * W*0.7,
+    y: H*0.1 + Math.random() * H*0.8,
+    radius: 0,
+    maxRadius: 4 + Math.random()*6,
+    alpha: 0.9,
+    pulse: Math.random() * Math.PI*2,
+    speed: 0.06 + Math.random()*0.04
+  }));
+}
+function drawThreatDots(ctx) {
+  if (threatAlpha <= 0) return;
+  threatDots.forEach(d => {
+    d.pulse += d.speed;
+    d.radius = d.maxRadius * (0.7 + 0.3 * Math.sin(d.pulse));
+    ctx.save();
+    ctx.globalAlpha = threatAlpha * d.alpha;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.radius, 0, Math.PI*2);
+    ctx.fillStyle = '#ff3030';
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#ff0000';
+    ctx.fill();
+    // Ring
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.radius * 2.5, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(255,50,50,0.3)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+// ── PULSE WAVE ──
+let pulseWaves = [];
+function spawnPulse(x, y, color = 'rgba(0,200,255,') {
+  pulseWaves.push({ x, y, r: 0, maxR: Math.max(W, H) * 0.7, alpha: 0.6, color });
+}
+function drawPulseWaves(ctx) {
+  pulseWaves = pulseWaves.filter(w => w.alpha > 0.01);
+  pulseWaves.forEach(w => {
+    w.r += 8;
+    w.alpha *= 0.975;
+    if (w.r > w.maxR) w.alpha = 0;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI*2);
+    ctx.strokeStyle = w.color + w.alpha + ')';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+
+// ── DATA STREAMS ──
+let streams = [];
+function spawnStream() {
+  streams.push({
+    x: Math.random() * W,
+    y: -20,
+    speed: 1.5 + Math.random() * 3,
+    len: 40 + Math.random() * 120,
+    alpha: 0.3 + Math.random() * 0.4,
+    width: 0.5 + Math.random() * 1.5,
+    color: Math.random() > 0.1 ? [0,180,255] : [100,180,100]
+  });
+}
+let streamAlpha = 0;
+let lastStream = 0;
+function drawStreams(ctx) {
+  if (streamAlpha <= 0) return;
+  const now = performance.now();
+  if (now - lastStream > 80) { spawnStream(); lastStream = now; }
+  streams = streams.filter(s => s.y - s.len < H);
+  streams.forEach(s => {
+    s.y += s.speed;
+    const grad = ctx.createLinearGradient(s.x, s.y - s.len, s.x, s.y);
+    grad.addColorStop(0, `rgba(${s.color[0]},${s.color[1]},${s.color[2]},0)`);
+    grad.addColorStop(1, `rgba(${s.color[0]},${s.color[1]},${s.color[2]},${s.alpha * streamAlpha})`);
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y - s.len);
+    ctx.lineTo(s.x, s.y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s.width;
+    ctx.stroke();
+  });
+}
+
+// ── SCAN BEAM ──
+let scanY = -50;
+let scanActive = false;
+function drawScan(ctx) {
+  if (!scanActive) return;
+  scanY += 4;
+  if (scanY > H + 50) { scanActive = false; return; }
+  const grad = ctx.createLinearGradient(0, scanY - 30, 0, scanY + 30);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(0.5, 'rgba(0,200,255,0.12)');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, scanY - 30, W, 60);
+  ctx.beginPath();
+  ctx.moveTo(0, scanY);
+  ctx.lineTo(W, scanY);
+  ctx.strokeStyle = 'rgba(0,200,255,0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+// ── LIGHT STREAKS ──
+let streaks = [];
+function spawnStreak() {
+  const x1 = Math.random() * W;
+  const angle = (Math.random() - 0.5) * 0.3 + Math.PI * 0.25;
+  const len = 80 + Math.random() * 200;
+  streaks.push({ x: x1, y: -50, angle, len, alpha: 0.6, speed: 6+Math.random()*8 });
+}
+let streakAlpha = 0;
+function drawStreaks(ctx) {
+  if (streakAlpha <= 0) return;
+  streaks = streaks.filter(s => s.alpha > 0.01);
+  streaks.forEach(s => {
+    s.x += Math.cos(s.angle) * s.speed;
+    s.y += Math.sin(s.angle) * s.speed;
+    s.alpha *= 0.96;
+    const x2 = s.x - Math.cos(s.angle) * s.len;
+    const y2 = s.y - Math.sin(s.angle) * s.len;
+    const grad = ctx.createLinearGradient(x2, y2, s.x, s.y);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(1, `rgba(0,200,255,${s.alpha * streakAlpha})`);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(s.x, s.y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+
+// ── MAIN RENDER LOOP ──
+let nodeAlpha = 0;
+let threatMode = false;
+function render() {
+  bgCtx.clearRect(0, 0, W, H);
+  fxCtx.clearRect(0, 0, W, H);
+
+  // Background gradient
+  const bg = bgCtx.createRadialGradient(W*0.5, H*0.5, 0, W*0.5, H*0.5, Math.max(W,H)*0.7);
+  bg.addColorStop(0, `rgba(3,18,36,${nodeAlpha * 0.8})`);
+  bg.addColorStop(1, `rgba(0,5,8,${nodeAlpha})`);
+  bgCtx.fillStyle = bg;
+  bgCtx.fillRect(0, 0, W, H);
+
+  drawGrid(bgCtx);
+  drawGlobe(bgCtx);
+  drawStreams(fxCtx);
+  drawStreaks(fxCtx);
+
+  nodes.forEach(n => n.update());
+  if (nodeAlpha > 0) {
+    drawConnections(bgCtx, nodeAlpha, threatMode);
+    nodes.forEach(n => n.draw(bgCtx, nodeAlpha));
+  }
+
+  drawThreatDots(fxCtx);
+  drawPulseWaves(fxCtx);
+  drawScan(fxCtx);
+
+  globeRotation += 0.04;
+
+  requestAnimationFrame(render);
+}
+render();
+
+// ── ELEMENT HELPERS ──
+function el(id) { return document.getElementById(id); }
+function css(el, props) { Object.assign(el.style, props); }
+
+async function kineticReveal(element, dur = 700) {
+  css(element, { opacity: 1 });
+  const words = element.querySelectorAll('.kinetic-word');
+  if (words.length > 0) {
+    for (const w of words) {
+      css(w, { transform: 'translateY(110%)', opacity: 0 });
+      await delay(60);
+      animate(dur, t => {
+        const e = ease.outQuart(t);
+        w.style.transform = `translateY(${110 * (1-e)}%)`;
+        w.style.opacity = e;
+      });
+      await delay(30);
+    }
+  }
+}
+
+// Wrap text in kinetic spans
+function wrapKinetic(el) {
+  // skip if already wrapped
+  if (el.querySelector('.kinetic-word')) return;
+  el.innerHTML = el.innerHTML.split(/\s+/).map(w =>
+    `<span class="kinetic-line"><span class="kinetic-word">${w}</span></span>`
+  ).join(' ');
+}
+
+// ── CORNERS ──
+function showCorners() {
+  ['cornerTL','cornerTR','cornerBL','cornerBR'].forEach(id => {
+    el(id).style.opacity = 1;
+  });
+}
+
+// ── TICKER ──
+function showTicker() {
+  fadeIn(el('ticker'), 1000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE SEQUENCE
+// ═══════════════════════════════════════════════════════
+
+async function runScene1() {
+  activateScene(0);
+  // Fade in background
+  animate(3000, t => { nodeAlpha = ease.out(t) * 0.6; globeAlpha = ease.out(t); });
+  await delay(500);
+  showCorners();
+  await delay(300);
+  showTicker();
+
+  // Tag line
+  const tag = el('s1-tag');
+  fadeIn(tag, 1200);
+  await delay(1200);
+
+  // Headline
+  const head = el('s1-head');
+  css(head, { opacity: 1 });
+  animate(1200, t => { head.style.opacity = ease.out(t); });
+  await delay(4000);
+}
+
+async function runScene2() {
+  activateScene(1);
+  threatMode = true;
+  streamAlpha = 0;
+  animate(1000, t => { streamAlpha = ease.out(t) * 0.7; });
+  spawnThreatDots();
+  animate(1500, t => { threatAlpha = ease.out(t); });
+
+  const h1 = el('s2-h1'), h2 = el('s2-h2');
+  const tb1 = el('threatBar'), tb2 = el('threatBar2');
+  css(h1, {opacity:0}); css(h2, {opacity:0});
+
+  await delay(600);
+  tb1.style.width = '70vw';
+  await delay(400);
+  animate(900, t => h1.style.opacity = ease.out(t));
+  await delay(2000);
+  tb2.style.width = '50vw';
+  await delay(300);
+  animate(900, t => h2.style.opacity = ease.out(t));
+  await delay(3000);
+}
+
+async function runScene3() {
+  activateScene(2);
+  // Transition: neutralize threats
+  animate(1500, t => { threatAlpha = 1 - ease.out(t); });
+  // Spawn pulse
+  await delay(500);
+  scanActive = true; scanY = -50;
+  spawnPulse(W/2, H/2);
+  await delay(400);
+  spawnPulse(W/2, H/2);
+
+  threatMode = false;
+  animate(800, t => { streamAlpha = 0.7 - ease.out(t)*0.5; });
+
+  // Light up nodes
+  nodes.forEach((n, i) => {
+    setTimeout(() => { n.lit = true; setTimeout(() => n.lit = false, 600); }, i * 15);
+  });
+
+  const lines = [el('s3-h1'), el('s3-h2'), el('s3-h3')];
+  lines.forEach(l => css(l, {opacity:0, transform:'translateX(-30px)'}));
+
+  for (const line of lines) {
+    await delay(600);
+    animate(700, t => {
+      const e = ease.outQuart(t);
+      line.style.opacity = e;
+      line.style.transform = `translateX(${-30*(1-e)}px)`;
+    });
+  }
+  await delay(2800);
+}
+
+async function runScene4() {
+  activateScene(3);
+  streakAlpha = 0;
+  animate(1000, t => { streakAlpha = ease.out(t); nodeAlpha = 0.6 + ease.out(t)*0.3; });
+
+  // Spawn streaks periodically
+  const streakInterval = setInterval(spawnStreak, 400);
+  setTimeout(() => clearInterval(streakInterval), 6000);
+
+  const hs = [el('s4-h1'), el('s4-h2'), el('s4-h3')];
+  hs.forEach(h => css(h, {opacity:0, transform:'translateY(20px)'}));
+
+  for (const h of hs) {
+    await delay(700);
+    animate(800, t => {
+      const e = ease.outQuart(t);
+      h.style.opacity = e;
+      h.style.transform = `translateY(${20*(1-e)}px)`;
+    });
+  }
+
+  // Data bars
+  await delay(500);
+  const barsContainer = el('dataBars');
+  barsContainer.innerHTML = '';
+  const barCount = 48;
+  const bars = [];
+  for (let i = 0; i < barCount; i++) {
+    const b = document.createElement('div');
+    b.className = 'data-bar';
+    const h = 8 + Math.random() * 40;
+    b.style.height = h + 'px';
+    b.style.animationDelay = (i * 0.04) + 's';
+    b.style.animation = `barPulse ${0.4 + Math.random()*0.6}s ease-in-out infinite alternate`;
+    b.style.setProperty('--h', h + 'px');
+    barsContainer.appendChild(b);
+    bars.push(b);
+  }
+  // Add keyframes
+  if (!document.getElementById('barKF')) {
+    const style = document.createElement('style');
+    style.id = 'barKF';
+    style.textContent = `
+      @keyframes barPulse {
+        from { transform: scaleY(0.3); opacity: 0.4; }
+        to { transform: scaleY(1); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  animate(600, t => { barsContainer.style.opacity = ease.out(t); });
+  await delay(3500);
+}
+
+async function runScene5() {
+  activateScene(4);
+  animate(2000, t => {
+    nodeAlpha = 0.9 * (1 - ease.out(t) * 0.5);
+    globeAlpha = ease.out(t) * 0.3;
+    streakAlpha = 0;
+  });
+  threatDots = [];
+  await delay(800);
+
+  // Logo container fade
+  const lc = el('logo-container');
+  css(lc, { opacity: 0 });
+  animate(1200, t => lc.style.opacity = ease.out(t));
+
+  // Animate SVG paths
+  await delay(400);
+  const paths = document.querySelectorAll('.logo-path');
+  paths.forEach(p => {
+    animate(1500, t => {
+      p.setAttribute('stroke-dashoffset', parseFloat(p.getAttribute('stroke-dasharray')) * (1 - ease.out(t)));
+    });
+  });
+
+  await delay(900);
+  const logoText = el('logoText');
+  animate(1000, t => { logoText.style.opacity = ease.out(t); });
+
+  await delay(400);
+  const logoDivider = el('logoDivider');
+  animate(800, t => {
+    const x2 = 100 + t * ease.out(t) * 400;
+    logoDivider.setAttribute('x2', x2);
+  });
+
+  await delay(300);
+  const logoSub = el('logoSub');
+  animate(800, t => { logoSub.style.opacity = ease.out(t) * 0.7; });
+
+  await delay(800);
+  const tagline = el('logoTagline');
+  animate(1200, t => { tagline.style.opacity = ease.out(t); });
+
+  // Center glow pulse
+  await delay(600);
+  for (let i = 0; i < 3; i++) {
+    await delay(300);
+    spawnPulse(W/2, H/2, 'rgba(0,200,255,');
+  }
+}
+
+// ── MAIN SEQUENCE ──
+async function playSequence() {
+  await runScene1();
+  await fadeOut(el('s1'), 600);
+  await runScene2();
+  await fadeOut(el('s2'), 600);
+  await runScene3();
+  await fadeOut(el('s3'), 600);
+  await runScene4();
+  await fadeOut(el('s4'), 600);
+  await runScene5();
+}
+
+// ── PLAY BUTTON ──
+el('playBtn').addEventListener('click', () => {
+  el('playBtn').classList.add('hidden');
+  playSequence();
+});
+</script>
+</body>
+</html>
